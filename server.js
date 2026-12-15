@@ -11,12 +11,21 @@ const PAGE = path.join(__dirname, 'index.html');
 
 let S = { hostKey: crypto.randomBytes(4).toString('hex'), players: {}, msgs: [], revealed: false, seq: 0 };
 try { S = { ...S, ...JSON.parse(fs.readFileSync(STATE_FILE, 'utf8')) }; } catch {}
+const RURL = (process.env.UPSTASH_REDIS_REST_URL || '').replace(/\/$/, ''), RTOK = process.env.UPSTASH_REDIS_REST_TOKEN || '', RKEY = 'secretsanta-state';
+const rcmd = async cmd => { const r = await fetch(RURL, { method: 'POST', headers: { Authorization: 'Bearer ' + RTOK, 'Content-Type': 'application/json' }, body: JSON.stringify(cmd) }); const j = await r.json(); if (j.error) throw new Error(j.error); return j.result; };
+async function loadRemote() {
+  if (RURL && RTOK) {
+    try { const v = await rcmd(['GET', RKEY]); if (v) S = { ...S, ...JSON.parse(v) }; console.log('  Loaded saved chat from database.'); }
+    catch (e) { console.log('  Could not load from database:', e.message); }
+  } else console.log('  No database set: chat is only kept in state.json (lost on Render restarts).');
+  if (process.env.HOST_KEY) S.hostKey = process.env.HOST_KEY;
+}
+const flush = () => { try { fs.writeFileSync(STATE_FILE, JSON.stringify(S)); } catch {} return RURL && RTOK ? rcmd(['SET', RKEY, JSON.stringify(S)]).catch(e => console.log('  DB save failed:', e.message)) : Promise.resolve(); };
 let saveT = null;
-const save = () => { clearTimeout(saveT); saveT = setTimeout(() => fs.writeFile(STATE_FILE, JSON.stringify(S), () => {}), 300); };
-save();
-const saveNow = () => { try { fs.writeFileSync(STATE_FILE, JSON.stringify(S)); } catch {} };
-process.on('SIGINT', () => { saveNow(); console.log('\n  Chat saved. Bye!'); process.exit(0); });
-process.on('SIGTERM', () => { saveNow(); process.exit(0); });
+const save = () => { clearTimeout(saveT); saveT = setTimeout(flush, 300); };
+const stop = () => flush().finally(() => process.exit(0));
+process.on('SIGINT', stop);
+process.on('SIGTERM', stop);
 
 const A = ['Jolly','Sparkly','Frosty','Sneaky','Cosy','Twinkly','Merry','Snowy','Jingly','Gingery','Sleepy','Glittery','Mysterious','Cheeky','Toasty','Fuzzy'];
 const N = ['Reindeer','Elf','Snowman','Penguin','Gingerbread','Nutcracker','Polar Bear','Candy Cane','Snowflake','Owl','Robin','Fox','Pudding','Bauble','Mitten','Sleigh'];
@@ -43,7 +52,7 @@ function body(req) {
 const send = (res, code, obj) => { res.writeHead(code, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' }); res.end(JSON.stringify(obj)); };
 const clean = (s, n) => String(s || '').replace(/[\u0000-\u0008\u000b-\u001f]/g, '').trim().slice(0, n);
 
-http.createServer(async (req, res) => {
+const server = http.createServer(async (req, res) => {
   const url = new URL(req.url, 'http://x');
   try {
     if (req.method === 'GET' && (url.pathname === '/' || url.pathname === '/index.html')) {
@@ -91,7 +100,8 @@ http.createServer(async (req, res) => {
     }
     send(res, 404, { error: 'Not found' });
   } catch (e) { send(res, 400, { error: 'Bad request' }); }
-}).listen(PORT, '0.0.0.0', () => {
+});
+loadRemote().then(() => server.listen(PORT, '0.0.0.0', () => {
   const ips = Object.values(os.networkInterfaces()).flat().filter(i => i && i.family === 'IPv4' && !i.internal).map(i => i.address);
   console.log('\n  Secret Santa chat is running\n');
   for (const ip of ips) console.log(`  Share this link with friends:  http://${ip}:${PORT}`);
@@ -99,4 +109,4 @@ http.createServer(async (req, res) => {
   console.log(`\n  Host page (clear chat / new game):  http://localhost:${PORT}/?host=${S.hostKey}`);
   console.log(`  Chat is saved in state.json and comes back when you start again.\n`);
   console.log('  Press Ctrl+C to stop.\n');
-});
+}));
