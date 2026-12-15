@@ -36,4 +36,123 @@ button{min-height:44px;border:0;border-radius:23px;padding:0 20px;background:var
 button.ghost{background:transparent;color:inherit;border:2px solid var(--line)}
 button:disabled{opacity:.5;cursor:default}
 :focus-visible{outline:3px solid var(--gold);outline-offset:2px}
-#joinbox{position:absolute;inset:0;background:var(--panel);display:grid;place-items:center;padding:24px;text-align:center;z-index:2;overflow:
+#joinbox{position:absolute;inset:0;background:var(--panel);display:grid;place-items:center;padding:24px;text-align:center;z-index:2;overflow:auto}
+#joinbox[hidden]{display:none}
+#joinbox h2{margin:0 0 6px;font-size:18px;color:var(--mute);font-weight:700}
+#code{font:400 clamp(30px,6vw,44px)/1.1 "Berkshire Swash",Georgia,serif;color:var(--red);margin:6px 0 14px}
+#name{width:min(100%,320px);margin:0 auto 6px;display:block;text-align:center}
+.hint{font-size:13px;color:var(--mute);margin:0 0 14px}
+.row{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+#status{color:var(--mute);font-size:14px;margin-top:14px;min-height:1.4em}
+section.extra{background:var(--panel);border-radius:18px;padding:16px 18px;margin-top:16px}
+section.extra h2{margin:0 0 8px;font-size:20px}
+ul.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:10px;padding:0;margin:0;list-style:none}
+ul.grid li{display:flex;gap:10px;align-items:center;background:var(--bub);border-radius:14px;padding:8px 10px}
+ul.grid span{display:block;font-size:13px;color:var(--mute)}
+.note{font-size:13px;color:#cfe3d6;margin-top:14px}
+.snow{position:fixed;inset:0;pointer-events:none;z-index:0;background-image:radial-gradient(#fff 1.4px,transparent 2px),radial-gradient(#fffc 1px,transparent 1.6px);background-size:90px 90px,140px 140px;opacity:.45;animation:fall 18s linear infinite}
+@keyframes fall{to{background-position:30px 900px,-40px 1400px}}
+@media(prefers-reduced-motion:reduce){.snow{animation:none}}
+</style>
+</head>
+<body>
+<div class="snow"></div>
+<header>
+  <h1>Secret Santa chat</h1>
+  <p>Chat, tease, drop hints and try to work out who's who. Nobody knows who anyone is. <span id="count"></span></p>
+</header>
+<main>
+  <div class="card">
+    <div id="me">Joining…</div>
+    <div id="log" aria-live="polite"><p class="empty">No messages yet. Say hello, and don't give yourself away.</p></div>
+    <form id="f">
+      <input id="msg" maxlength="500" autocomplete="off" placeholder="Write something mysterious…" aria-label="Message">
+      <button>Send</button>
+    </form>
+  </div>
+
+  <section class="extra" id="host" hidden>
+    <h2>Host controls</h2>
+    <p style="margin:0 0 12px;color:var(--mute)">Only people with the host link see this.</p>
+    <div class="row" style="justify-content:flex-start">
+      <button data-act="clear" type="button" class="ghost">Clear chat</button>
+      <button data-act="reset" type="button" class="ghost">New game (new code names for everyone)</button>
+    </div>
+    <div id="hostMsg" style="margin:10px 0;color:var(--mute);font-size:14px"></div>
+  </section>
+</main>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const hue=s=>{let h=7;for(const c of String(s))h=(h*31+c.charCodeAt(0))%360;return h};
+const ini=s=>String(s).split(' ').slice(0,2).map(w=>w[0]||'').join('');
+const av=c=>`<div class="av" style="background:hsl(${hue(c)} 55% 38%)">${esc(ini(c))}</div>`;
+const time=t=>{const d=new Date(t),today=new Date().toDateString()===d.toDateString();return (today?'':d.toLocaleDateString([],{day:'numeric',month:'short'})+' ')+d.toLocaleTimeString([],{hour:'numeric',minute:'2-digit'})};
+const post=(u,b)=>fetch(u,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(b||{})}).then(async r=>{const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.error||'Error');return j});
+const store={get:k=>{try{return localStorage.getItem(k)}catch(e){return null}},set:(k,v)=>{try{v==null?localStorage.removeItem(k):localStorage.setItem(k,v)}catch(e){}}};
+
+const hostKey=new URLSearchParams(location.search).get('host');
+let token=store.get('ss-token'),code=null,msgs=[],since=0,cleared=null;
+
+function showMe(){$('#me').textContent='You are anonymous. Nobody can see who you are.'}
+async function join(){
+  try{const r=await post('/api/join');token=r.token;code=r.code;store.set('ss-token',token);showMe()}
+  catch(e){$('#me').textContent='Cannot reach the chat. Retrying…';setTimeout(join,3000)}
+}
+
+function render(){
+  const log=$('#log');
+  const atBottom=log.scrollHeight-log.scrollTop-log.clientHeight<80;
+  if(!msgs.length){log.innerHTML='<p class="empty">No messages yet. Say hello, and don\'t give yourself away.</p>';return}
+  log.innerHTML=msgs.map(m=>{
+    const mine=m.code===code;
+    return `<div class="m${mine?' me':''}"><div class="b"><div class="txt">${esc(m.text)}</div><div class="when">${esc(time(m.t))}</div></div></div>`;
+  }).join('');
+  if(atBottom)log.scrollTop=log.scrollHeight;
+}
+
+let first=true;
+async function poll(){
+  try{
+    const r=await fetch('/api/state?since='+since,{cache:'no-store'}).then(r=>r.json());
+    if(cleared!==null&&r.cleared!==cleared){msgs=[];since=0;cleared=r.cleared;if(!hostKey){await join()}return poll()}
+    cleared=r.cleared;
+    if(r.msgs.length){msgs=msgs.concat(r.msgs).slice(-500);since=r.msgs[r.msgs.length-1].id}
+    $('#count').textContent=r.players+(r.players===1?' person':' people')+' in the chat.';
+    if(r.msgs.length||first){first=false;render();$('#log').scrollTop=1e9}
+    if(code)showMe();
+  }catch(e){$('#me').textContent='Lost connection to the chat. Retrying…'}
+  setTimeout(poll,1500);
+}
+
+$('#f').addEventListener('submit',async e=>{
+  e.preventDefault();
+  const i=$('#msg'),text=i.value.trim();
+  if(!text||!token)return;
+  i.value='';
+  try{await post('/api/send',{token,text})}
+  catch(err){if(/Join/.test(err.message)){await join();try{await post('/api/send',{token,text});return}catch(x){}}i.value=text;$('#me').textContent='That message did not send. Try again.'}
+});
+
+const armed={};
+document.querySelectorAll('[data-act]').forEach(b=>b.onclick=async()=>{
+  const act=b.dataset.act,label=b.textContent;
+  if(!armed[act]){armed[act]=1;b.textContent='Tap again to confirm';setTimeout(()=>{armed[act]=0;b.textContent=label},4000);return}
+  armed[act]=0;b.textContent=label;
+  try{await post('/api/host/'+act,{key:hostKey});$('#hostMsg').textContent=act==='clear'?'Chat cleared.':'New game started.'}
+  catch(e){$('#hostMsg').textContent=e.message}
+});
+
+(async()=>{
+  if(hostKey){try{await post('/api/host/check',{key:hostKey});$('#host').hidden=false}catch(e){}}
+  if(token){try{code=(await post('/api/me',{token})).code;showMe()}catch(e){await join()}}
+  else await join();
+  poll();
+})();
+}
+</script>
+
+</body>
+</html>
