@@ -4,16 +4,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Secret Santa chat</title>
-<meta name="claude:search" content="An anonymous group chat for a Christmas party game. Players join under a random festive code name such as Frosty Penguin 42 and chat without knowing who is behind each name, then the host reveals everyone at the end. Deep green and red holiday look with falling snow, like a masquerade chat room or a Secret Santa guessing game.">
-<link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Berkshire+Swash&family=Nunito:wght@400;700;800&display=swap" rel="stylesheet">
 <style>
 :root{color-scheme:light dark;--bg:light-dark(#0f3d2e,#07211a);--panel:light-dark(#fffaf0,#0f2a20);--ink:light-dark(#1d1a16,#f4efe4);--mute:light-dark(#6b6358,#a3b5aa);--line:light-dark(#eadfca,#1e4535);--red:#c8102e;--gold:#f2c14e;--bub:light-dark(#f1e8d6,#173a2c)}
-:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Nunito,system-ui,sans-serif;overflow-x:clip;min-height:100dvh}
 header{color:#fffaf0;padding:22px 16px 18px;max-width:900px;margin:0 auto;position:relative;z-index:1}
-h1{font:400 clamp(34px,7vw,50px)/1.05 "Berkshire Swash",Georgia,serif;margin:0;color:#fffaf0}
+h1{font:400 clamp(34px,7vw,50px)/1.05 "Berkshire Swash",Georgia,serif;margin:0}
 header p{margin:6px 0 0;color:#cfe3d6;max-width:60ch}
 main{max-width:900px;margin:0 auto;padding:0 16px 28px;position:relative;z-index:1}
 .card{background:var(--panel);border-radius:22px;box-shadow:0 18px 50px #0006;overflow:hidden;border-top:8px solid var(--red);position:relative}
@@ -23,199 +20,20 @@ main{max-width:900px;margin:0 auto;padding:0 16px 28px;position:relative;z-index
 .av{flex:none;width:40px;height:40px;border-radius:50%;display:grid;place-items:center;color:#fff;font-weight:800;font-size:15px;border:3px solid #fff8}
 .b{background:var(--bub);padding:9px 13px;border-radius:16px 16px 16px 4px}
 .me .b{background:var(--red);color:#fff;border-radius:16px 16px 4px 16px}
-.who{font-size:13px;font-weight:800;opacity:.8}
+.who{font-size:13px;font-weight:800;opacity:.85}
 .real{font-size:13px;color:var(--gold);font-weight:800}
 .me .real{color:#ffe7a6}
 .txt{white-space:pre-wrap;overflow-wrap:anywhere}
-.when{font-size:13px;opacity:.6}
+.when{font-size:12px;opacity:.6;text-align:end}
 .empty{margin:auto;text-align:center;color:var(--mute);max-width:34ch}
 form{display:flex;gap:10px;padding:12px;border-top:1px solid var(--line);align-items:center}
 #me{font-size:13px;color:var(--mute);padding:10px 16px 0}
 #me b{color:var(--red)}
 input,button{font:inherit;font-size:16px}
-#msg{flex:1;min-height:46px;border:2px solid var(--line);background:transparent;color:inherit;border-radius:23px;padding:0 16px}
+input{min-height:46px;border:2px solid var(--line);background:transparent;color:inherit;border-radius:23px;padding:0 16px}
+#msg{flex:1}
 button{min-height:44px;border:0;border-radius:23px;padding:0 20px;background:var(--red);color:#fff;font-weight:800;cursor:pointer}
 button.ghost{background:transparent;color:inherit;border:2px solid var(--line)}
 button:disabled{opacity:.5;cursor:default}
 :focus-visible{outline:3px solid var(--gold);outline-offset:2px}
-#joinbox{position:absolute;inset:0;background:var(--panel);display:grid;place-items:center;padding:24px;text-align:center;z-index:2}
-#joinbox[hidden]{display:none}
-#joinbox h2{margin:0 0 6px;font-size:18px;color:var(--mute);font-weight:700}
-#code{font:400 clamp(30px,6vw,44px)/1.1 "Berkshire Swash",Georgia,serif;color:var(--red);margin:6px 0 18px}
-.row{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
-#status{color:var(--mute);font-size:14px;margin-top:14px;min-height:1.4em}
-section.extra{background:var(--panel);border-radius:18px;padding:16px 18px;margin-top:16px}
-section.extra h2{margin:0 0 8px;font-size:20px}
-#revealList{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:10px;padding:0;margin:0;list-style:none}
-#revealList li{display:flex;gap:10px;align-items:center;background:var(--bub);border-radius:14px;padding:8px 10px}
-#revealList span{display:block;font-size:13px;color:var(--mute)}
-.note{font-size:13px;color:#cfe3d6;margin-top:14px}
-.snow{position:fixed;inset:0;pointer-events:none;z-index:0;background-image:radial-gradient(#fff 1.4px,transparent 2px),radial-gradient(#fffc 1px,transparent 1.6px);background-size:90px 90px,140px 140px;opacity:.45;animation:fall 18s linear infinite}
-@keyframes fall{to{background-position:30px 900px,-40px 1400px}}
-@media(prefers-reduced-motion:reduce){.snow{animation:none}}
-</style>
-</head>
-<body>
-<div class="snow"></div>
-<header>
-  <h1>Secret Santa chat</h1>
-  <p>Everyone gets a secret code name. Chat, tease, drop hints and try to work out who's who. The host reveals everyone at the end.</p>
-</header>
-<main>
-  <div class="card">
-    <div id="joinbox">
-      <div>
-        <h2>Your secret identity tonight</h2>
-        <div id="code">Jolly Reindeer 24</div>
-        <div class="row">
-          <button class="ghost" id="reroll" type="button">Give me another</button>
-          <button id="join" type="button" disabled>Join the chat</button>
-        </div>
-        <div id="status">Connecting…</div>
-      </div>
-    </div>
-    <div id="me"></div>
-    <div id="log" aria-live="polite"><p class="empty">No messages yet. Say hello, and don't give yourself away.</p></div>
-    <form id="f">
-      <input id="msg" maxlength="500" autocomplete="off" placeholder="Write something mysterious…" aria-label="Message">
-      <button id="send">Send</button>
-    </form>
-  </div>
-
-  <section class="extra" id="reveal" hidden>
-    <h2>The big reveal</h2>
-    <ul id="revealList"></ul>
-  </section>
-
-  <section class="extra" id="host" hidden>
-    <h2>Host controls</h2>
-    <p style="margin:0 0 12px;color:var(--mute)">Only you see this. When the guessing is over, reveal who was behind each code name.</p>
-    <div class="row" style="justify-content:flex-start">
-      <button id="doReveal" type="button">Reveal everyone</button>
-      <button id="doHide" type="button" class="ghost">Hide again</button>
-      <button id="doClear" type="button" class="ghost">Clear chat</button>
-    </div>
-    <div id="hostMsg" style="margin-top:10px;color:var(--mute);font-size:14px"></div>
-  </section>
-
-  <p class="note">Players can't see who is behind each code name. The host of this page can, so they can do the reveal.</p>
-</main>
-
-<script>
-{
-const $=s=>document.querySelector(s);
-const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const A=['Jolly','Sparkly','Frosty','Sneaky','Cosy','Twinkly','Merry','Snowy','Jingly','Gingery','Sleepy','Glittery','Mysterious','Cheeky','Toasty','Fuzzy'];
-const N=['Reindeer','Elf','Snowman','Penguin','Gingerbread','Nutcracker','Polar Bear','Candy Cane','Snowflake','Owl','Robin','Fox','Pudding','Bauble','Mitten','Sleigh'];
-const pick=a=>a[Math.floor(Math.random()*a.length)];
-const gen=()=>pick(A)+' '+pick(N)+' '+(10+Math.floor(Math.random()*90));
-const hue=s=>{let h=7;for(const c of String(s))h=(h*31+c.charCodeAt(0))%360;return h};
-const ini=s=>String(s).split(' ').slice(0,2).map(w=>w[0]||'').join('');
-const av=c=>`<div class="av" style="background:hsl(${hue(c)} 55% 38%)">${esc(ini(c))}</div>`;
-const time=t=>new Date(t).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'});
-
-let db=null,user=null,me=null,code=null,owner=false,msgs=[],state={revealed:false,list:[]},names={};
-let cand=gen();
-const status=t=>{$('#status').textContent=t};
-$('#code').textContent=cand;
-
-function joined(){
-  $('#joinbox').hidden=true;
-  $('#me').innerHTML='You are <b>'+esc(code)+'</b>. Keep it secret.';
-  $('#msg').focus();
-}
-
-function render(){
-  const log=$('#log');
-  const atBottom=log.scrollHeight-log.scrollTop-log.clientHeight<80;
-  if(!msgs.length){log.innerHTML='<p class="empty">No messages yet. Say hello, and don\'t give yourself away.</p>';return}
-  const real={};
-  if(state.revealed)for(const p of state.list||[])real[p.code]=names[p.id]||'';
-  log.innerHTML=msgs.map(m=>{
-    const mine=m.code===code;
-    const r=state.revealed&&real[m.code]?`<div class="real">It was ${esc(real[m.code])}</div>`:'';
-    return `<div class="m${mine?' me':''}">${av(m.code)}<div class="b"><div class="who">${esc(m.code)}${mine?' (you)':''} <span class="when">${esc(time(m.t))}</span></div>${r}<div class="txt">${esc(m.text)}</div></div></div>`;
-  }).join('');
-  if(atBottom||msgs[msgs.length-1]?.code===code)log.scrollTop=log.scrollHeight;
-}
-
-async function renderReveal(){
-  const box=$('#reveal');
-  if(!state.revealed||!(state.list||[]).length){box.hidden=true;render();return}
-  const ids=state.list.map(p=>p.id);
-  try{const ps=await user.profiles(ids);for(const id of ids)names[id]=(ps[id]&&ps[id].name)||'Someone'}catch(e){}
-  $('#revealList').innerHTML=state.list.map(p=>`<li>${av(p.code)}<div><b>${esc(names[p.id]||'Someone')}</b><span>was ${esc(p.code)}</span></div></li>`).join('');
-  box.hidden=false;
-  render();
-}
-
-$('#reroll').onclick=()=>{cand=gen();$('#code').textContent=cand};
-
-$('#join').onclick=async()=>{
-  if(!db||!me)return;
-  $('#join').disabled=true;status('Joining…');
-  try{
-    await db.doc('elves/'+me).set({code:cand,t:Date.now()});
-    code=cand;joined();
-  }catch(e){status('Could not join. You may need edit access to this page from the host.');$('#join').disabled=false}
-};
-
-$('#f').addEventListener('submit',async e=>{
-  e.preventDefault();
-  const i=$('#msg'),text=i.value.trim().slice(0,500);
-  if(!text||!code||!db)return;
-  i.value='';
-  try{
-    await db.doc('msgs/'+Date.now().toString(36)+Math.random().toString(36).slice(2,7)).set({code,text,t:Date.now()});
-  }catch(err){i.value=text;$('#me').textContent='That message did not send. Try again.'}
-});
-
-$('#doReveal').onclick=async()=>{
-  $('#hostMsg').textContent='Revealing…';
-  try{
-    const s=await db.collection('elves').get();
-    const list=s.docs.map(d=>({id:d.id,code:d.data().code})).filter(p=>p.code);
-    await db.doc('game/state').set({revealed:true,list});
-    $('#hostMsg').textContent=list.length+' players revealed.';
-  }catch(e){$('#hostMsg').textContent='Could not reveal. Try again.'}
-};
-$('#doHide').onclick=async()=>{
-  try{await db.doc('game/state').set({revealed:false,list:[]});$('#hostMsg').textContent='Identities hidden again.'}catch(e){$('#hostMsg').textContent='Could not hide. Try again.'}
-};
-let clearArmed=false;
-$('#doClear').onclick=async()=>{
-  if(!clearArmed){clearArmed=true;$('#doClear').textContent='Tap again to delete every message';setTimeout(()=>{clearArmed=false;$('#doClear').textContent='Clear chat'},4000);return}
-  clearArmed=false;$('#doClear').textContent='Clear chat';
-  try{
-    const s=await db.collection('msgs').get();
-    for(const d of s.docs)await db.doc('msgs/'+d.id).delete();
-    $('#hostMsg').textContent='Chat cleared.';
-  }catch(e){$('#hostMsg').textContent='Could not clear everything. Try again.'}
-};
-
-(async()=>{
-  const timer=setTimeout(()=>status('Still connecting… make sure you are signed in to claude.ai.'),10000);
-  if(!window.claude||!window.claude.use){clearTimeout(timer);status('Open this page from its claude.ai link to play.');return}
-  try{[db,user]=await Promise.all([claude.use('db'),claude.use('user')])}catch(e){}
-  if(!db||!user){clearTimeout(timer);status('Sign in to claude.ai to play.');return}
-  try{me=await user.id();owner=(await user.isOwner())??false}catch(e){}
-  if(owner)$('#host').hidden=false;
-  db.collection('msgs').orderBy('t','desc').limit(300).onSnapshot(s=>{
-    clearTimeout(timer);
-    msgs=s.docs.map(d=>({id:d.id,...d.data()})).reverse();
-    render();
-  },()=>{clearTimeout(timer);status('Could not load the chat.')});
-  db.doc('game/state').onSnapshot(s=>{
-    state=s.exists?s.data():{revealed:false,list:[]};
-    renderReveal();
-  },()=>{});
-  try{
-    const s=await db.doc('elves/'+me).get();
-    if(s.exists&&s.data().code){code=s.data().code;joined();render()}
-  }catch(e){}
-  if(me){$('#join').disabled=false;status('')}else status('Could not tell who you are. Reload the page to try again.');
-})();
-}
-</script>
-</body>
-</html>
+#joinbox{position:absolute;inset:0;background:var(--panel);display:grid;place-items:center;padding:24px;text-align:center;z-index:2;overflow:
